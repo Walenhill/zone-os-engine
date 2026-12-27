@@ -13,6 +13,7 @@ public:
 
 	R_constant* c_hotness; //--DSR-- HeatVision
 	R_constant* c_glowing; //--DSR-- SilencerOverheat
+	R_constant* c_weapon_dna; // Zone OS Phase W2
 
 public:
 	explicit R_hemi(CBackend& cmd_list_in);
@@ -24,6 +25,7 @@ public:
 
 	void set_c_hotness(R_constant* C) { c_hotness = C; } //--DSR-- HeatVision
 	void set_c_glowing(R_constant* C) { c_glowing = C; } //--DSR-- SilencerOverheat
+	void set_c_weapon_dna(R_constant* C) { c_weapon_dna = C; } // Zone OS Phase W2
 
 	void set_pos_faces(float posx, float posy, float posz);
 	void set_neg_faces(float negx, float negy, float negz);
@@ -32,6 +34,7 @@ public:
 
 	void set_hotness(float x, float y, float z, float w); //--DSR-- HeatVision
 	void set_glowing(float x, float y, float z, float w); //--DSR-- SilencerOverheat
+	void set_weapon_dna(float x, float y, float z, float w); // Zone OS Phase W2
 
 private:
 	CBackend& cmd_list;

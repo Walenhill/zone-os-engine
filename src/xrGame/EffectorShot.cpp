@@ -164,10 +164,11 @@ void CWeaponShotEffector::Shot(CWeapon* weapon)
 		}
 	}
 
-	Shot2(angle, horz_mult);
+	const float horz_bias = weapon ? weapon->GetErgoHorizRecoilBias() : 0.0f;
+	Shot2(angle, horz_mult, horz_bias);
 }
 
-void CWeaponShotEffector::Shot2(float angle, float horz_mult)
+void CWeaponShotEffector::Shot2(float angle, float horz_mult, float horz_bias)
 {
 	m_angle_vert += angle * (m_cam_recoil.DispersionFrac + m_Random.randF(-1.0f, 1.0f) * (1.0f - m_cam_recoil.
 		DispersionFrac));
@@ -178,7 +179,7 @@ void CWeaponShotEffector::Shot2(float angle, float horz_mult)
 		m_angle_vert *= m_Random.randF(0.96f, 1.04f);
 	}
 
-	float rdm = m_Random.randF(-1.0f, 1.0f);
+	float rdm = clampr(m_Random.randF(-1.0f, 1.0f) + horz_bias, -1.5f, 1.5f);
 
 	if (g_decouple_horz_recoil)
 	{

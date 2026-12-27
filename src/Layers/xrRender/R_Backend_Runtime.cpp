@@ -284,6 +284,10 @@ void CBackend::Invalidate()
 	o_hemi = 0.f;
 	o_sun = 0.f;
 	o_hotness_own = false;
+	o_weapon_dna_own = false;
+	m_personal_saved_tex0 = nullptr;
+	m_personal_saved_slot = 0;
+	hemi.unmap();
 	bus_object.unmap();
 	for (float& face : o_hemi_cube)
 		face = 0.f;
@@ -403,6 +407,8 @@ void CBackend::set_Textures(STextureList* _T)
 	if (T == _T) return;
 #endif
 	T = _T;
+	m_personal_saved_tex0 = nullptr;
+	m_personal_saved_slot = 0;
 	//	If resources weren't set at all we should clear from resource #0.
 	int _last_ps = -1;
 	int _last_vs = -1;

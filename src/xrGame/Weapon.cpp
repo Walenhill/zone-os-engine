@@ -1565,6 +1565,20 @@ bool CWeapon::need_renderable()
 	return !Device.m_SecondViewport.IsSVPFrame() && !(IsZoomed() && ZoomTexture() && !IsRotatingToZoom());
 }
 
+void CWeapon::SetPersonalTextureOverride(LPCSTR orig_substr, LPCSTR tex_path)
+{
+	if (!tex_path || !tex_path[0])
+	{
+		m_personal_tex_path = nullptr;
+		m_personal_tex_orig = nullptr;
+		return;
+	}
+	m_personal_tex_orig = (orig_substr && orig_substr[0]) ? orig_substr : nullptr;
+	m_personal_tex_path = tex_path;
+	if (::Render)
+		::Render->RefreshPersonalTexture(m_personal_tex_path.c_str());
+}
+
 void CWeapon::renderable_Render(IDSGraphManager* DM)
 {
 	//UpdateXForm();
@@ -1575,7 +1589,16 @@ void CWeapon::renderable_Render(IDSGraphManager* DM)
 	else
 		RenderHud(TRUE);
 
+	// Zone OS Phase W2: bind this weapon as current renderable so world/NPC weapons get per-instance Visual DNA
+	IRenderable* prev_obj = DM->get_Object();
+	const u32 prev_tag = DM->get_BusTag();
+	DM->set_Object(this);
+	DM->set_BusTag(prev_tag | DM->get_BusTag());
+
 	inherited::renderable_Render(DM);
+
+	DM->set_Object(prev_obj);
+	DM->set_BusTag(prev_tag);
 
 	//нарисовать подсветку
 	RenderLight();
@@ -1956,7 +1979,7 @@ BOOL CWeapon::CheckForMisfire()
 	if (OnClient()) return FALSE;
 
 	float rnd = ::Random.randF(0.f, 1.f);
-	float mp = GetConditionMisfireProbability();
+	float mp = GetConditionMisfireProbability() * m_ergo_jam_chance_mult;
 	if (rnd < mp)
 	{
 		StopShooting();
@@ -2787,7 +2810,7 @@ void CWeapon::UpdateHudAdditional(Fmatrix& trans)
 		if (idx == 4 || last_idx == 4 || idx == 8 || last_idx == 8)
 			factor = Device.fTimeDelta / m_fSafeModeRotateTime;
 		else
-			factor = Device.fTimeDelta /
+			factor = (Device.fTimeDelta * m_ergo_ads_speed_mult) /
 			(m_zoom_params.m_fZoomRotateTime * cur_silencer_koef.zoom_rotate_time * cur_scope_koef.zoom_rotate_time
 					* cur_launcher_koef.zoom_rotate_time);
 
@@ -2930,8 +2953,8 @@ void CWeapon::UpdateHudAdditional(Fmatrix& trans)
 	if (!g_player_hud->inertion_allowed())
 		return;
 
-	float fYMag = pActor->fFPCamYawMagnitude;
-	float fPMag = pActor->fFPCamPitchMagnitude;
+	float fYMag = pActor->fFPCamYawMagnitude * m_ergo_sway_mult;
+	float fPMag = pActor->fFPCamPitchMagnitude * m_ergo_sway_mult;
 
 	//============= Боковой стрейф с оружием =============//
 	// Рассчитываем фактор боковой ходьбы

@@ -757,6 +757,11 @@ class_<CScriptGameObject> script_register_game_object2(class_<CScriptGameObject>
 		.def("set_tactical_role", SAFE_WRAP(&CScriptGameObject::set_tactical_role))
 		.def("get_tactical_role", SAFE_WRAP(&CScriptGameObject::get_tactical_role))
 		.def("get_ally_deaths_near", SAFE_WRAP(&CScriptGameObject::get_ally_deaths_near))
+		// Zone OS Phase W2: per-instance weapon visual DNA, ergonomics & personal texture override
+		.def("set_visual_dna", SAFE_WRAP(&CScriptGameObject::set_visual_dna))
+		.def("set_ergo_mods", SAFE_WRAP(&CScriptGameObject::set_ergo_mods))
+		.def("set_personal_texture_override", SAFE_WRAP(&CScriptGameObject::set_personal_texture_override))
+		.def("set_personal_texture_override", SAFE_WRAP(&CScriptGameObject::set_personal_texture_override_match))
 
 		// demonized: get object currently talking to
 		.def("get_talking_npc", &CScriptGameObject::get_talking_npc)

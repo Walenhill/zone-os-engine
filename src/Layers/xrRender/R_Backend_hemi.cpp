@@ -16,6 +16,7 @@ void R_hemi::unmap()
 	c_material = nullptr;
     c_hotness = nullptr; //--DSR-- HeatVision
     c_glowing = nullptr; //--DSR-- SilencerOverheat
+    c_weapon_dna = nullptr; // Zone OS Phase W2
 }
 
 void R_hemi::set_pos_faces(float posx, float posy, float posz)
@@ -46,3 +47,9 @@ void R_hemi::set_glowing(float x, float y, float z, float w)
 	if (c_glowing) cmd_list.set_c(c_glowing, x, y, z, w);
 }
 //--DSR-- SilencerOverheat_end
+
+// Zone OS Phase W2
+void R_hemi::set_weapon_dna(float x, float y, float z, float w)
+{
+	if (c_weapon_dna) cmd_list.set_c(c_weapon_dna, x, y, z, w);
+}

@@ -62,7 +62,7 @@ public:
 	void SetRndSeed(s32 Seed);
 
 	void Shot(CWeapon* weapon);
-	void Shot2(float angle, float horz_mult = 1.0f);
+	void Shot2(float angle, float horz_mult = 1.0f, float horz_bias = 0.0f);
 
 	void GetDeltaAngle(Fvector& angle);
 	void GetLastDelta(Fvector& delta_angle);

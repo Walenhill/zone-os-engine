@@ -17,8 +17,23 @@ void CBackend::apply_lmaterial()
 	// own hotness on surfaces that do not have a hot texture.
 #if RENDER == R_R3 || RENDER == R_R4
 	const bool hotness_own = o_hotness_own;
+	const bool weapon_dna_own = o_weapon_dna_own;
 #endif
 	o_hotness_own = false;
+	o_weapon_dna_own = false;
+#if RENDER == R_R3 || RENDER == R_R4
+	if (!weapon_dna_own)
+	{
+		hemi.set_weapon_dna(0.f, 0.f, 0.f, 0.f);
+		if (m_personal_saved_tex0 && m_personal_saved_slot < mtMaxPixelShaderTextures)
+		{
+			m_personal_saved_tex0->bind(*this, m_personal_saved_slot);
+			textures_ps[m_personal_saved_slot] = m_personal_saved_tex0;
+			m_personal_saved_tex0 = nullptr;
+			m_personal_saved_slot = 0;
+		}
+	}
+#endif
 #if RENDER == R_R1
 	return;
 #else
@@ -85,6 +100,8 @@ void CBackend::OnDeviceCreate()
 
 void CBackend::OnDeviceDestroy()
 {
+	m_personal_saved_tex0 = nullptr;
+	m_personal_saved_slot = 0;
 	DestroyDebugDraw();
 
 #if defined(USE_DX10) || defined(USE_DX11)

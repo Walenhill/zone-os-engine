@@ -438,6 +438,15 @@ static class cl_heatvision_hotness : public R_constant_setup
 	}
 } binder_heatvision_hotness;
 
+// Zone OS Phase W2: per-instance weapon visual DNA constant binder
+static class cl_weapon_visual_dna : public R_constant_setup
+{
+	virtual void setup(CBackend& cmd_list, R_constant* C)
+	{
+		cmd_list.hemi.set_c_weapon_dna(C);
+	}
+} binder_weapon_visual_dna;
+
 static class cl_heatvision_steps : public R_constant_setup
 {
 	virtual void setup(CBackend& cmd_list, R_constant* C)
@@ -1571,6 +1580,7 @@ void CBlender_Compile::SetMapping()
 	r_Constant("m_hud_fov_params", &binder_hud_fov_params);
 	r_Constant("m_script_params", &binder_script_params); //--#SM+#--
 	r_Constant("m_blender_mode", &binder_blend_mode);	//--#SM+#--
+	r_Constant("m_weapon_visual_dna", &binder_weapon_visual_dna); // Zone OS Phase W2
 	
 	// Rain
 	r_Constant("rain_params", &binder_rain_params);

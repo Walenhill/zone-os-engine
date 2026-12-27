@@ -49,6 +49,11 @@ public:
 	virtual float GetTransparency() { return 0.0; }		//--DSR-- HeatVision
 	virtual float GetGlowing() { return 0.0; }			//--DSR-- SilencerOverheat
 
+	// Zone OS Phase W2: per-instance weapon visual DNA & personal texture override
+	virtual Fvector4 GetWeaponVisualDna() const { Fvector4 v; v.set(0.f, 0.f, 0.f, 0.f); return v; }
+	virtual LPCSTR GetPersonalWeaponTexture() const { return nullptr; }
+	virtual LPCSTR GetPersonalWeaponOrigSubstr() const { return nullptr; }
+
 	virtual IRenderable* dcast_Renderable() override { return this; }
 };
 

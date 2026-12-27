@@ -120,6 +120,37 @@ public:
 	virtual float GetGlowing();
 	//--DSR-- SilencerOverheat_end
 
+	// Zone OS Phase W2: per-instance weapon visual DNA, ergonomics & personal texture override
+	Fvector4 m_visual_dna = { 0.f, 0.f, 0.f, 0.f };
+	float m_ergo_ads_speed_mult = 1.0f;
+	float m_ergo_sway_mult = 1.0f;
+	float m_ergo_horiz_recoil_bias = 0.0f;
+	float m_ergo_jam_chance_mult = 1.0f;
+	shared_str m_personal_tex_path;
+	shared_str m_personal_tex_orig;
+
+	virtual Fvector4 GetWeaponVisualDna() const override { return m_visual_dna; }
+	virtual LPCSTR GetPersonalWeaponTexture() const override { return m_personal_tex_path.size() ? m_personal_tex_path.c_str() : nullptr; }
+	virtual LPCSTR GetPersonalWeaponOrigSubstr() const override { return m_personal_tex_orig.size() ? m_personal_tex_orig.c_str() : nullptr; }
+
+	IC void SetVisualDna(float wear, float wood_char, float grime, float paint_packed)
+	{
+		m_visual_dna.set(
+			clampr(wear, 0.f, 1.f),
+			clampr(wood_char, -1.f, 1.f),
+			clampr(grime, 0.f, 1.f),
+			paint_packed);
+	}
+	IC void SetErgoMods(float ads_speed_mult, float sway_mult, float horiz_recoil_bias, float jam_chance_mult)
+	{
+		m_ergo_ads_speed_mult = clampr(ads_speed_mult, 0.55f, 1.65f);
+		m_ergo_sway_mult = clampr(sway_mult, 0.50f, 1.85f);
+		m_ergo_horiz_recoil_bias = clampr(horiz_recoil_bias, -0.50f, 0.50f);
+		m_ergo_jam_chance_mult = clampr(jam_chance_mult, 0.40f, 2.20f);
+	}
+	IC float GetErgoHorizRecoilBias() const { return m_ergo_horiz_recoil_bias; }
+	void SetPersonalTextureOverride(LPCSTR orig_substr, LPCSTR tex_path);
+
 	virtual void HUD_VisualBulletUpdate(bool force = false, int force_idx = -1);
 
 	void UpdateSecondVP();

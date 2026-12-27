@@ -1549,13 +1549,20 @@ void player_hud::render_hud(IDSGraphManager* DM)
 	DM->set_BusTag(ShaderBus::hud_arms2);
 	DM->add_Dynamic(m_model_2->dcast_RenderVisual(), &m_transform_2);
 
-	DM->set_BusTag(ShaderBus::hud_item0);
-	if (m_attached_items[0])
-		m_attached_items[0]->render(DM);
+	// Zone OS Phase W2: bind the actual weapon CGameObject during HUD weapon draws (never arms, never 3DSS lens)
+	auto render_hud_item_with_object = [&](attachable_hud_item* item, u32 bus_tag)
+	{
+		if (!item) return;
+		IRenderable* prev_obj = DM->get_Object();
+		if (item->m_parent_hud_item && item->m_parent_hud_item->has_object())
+			DM->set_Object(&item->m_parent_hud_item->object());
+		DM->set_BusTag(bus_tag | DM->get_BusTag());
+		item->render(DM);
+		DM->set_Object(prev_obj);
+	};
 
-	DM->set_BusTag(ShaderBus::hud_item1);
-	if (m_attached_items[1])
-		m_attached_items[1]->render(DM);
+	render_hud_item_with_object(m_attached_items[0], ShaderBus::hud_item0);
+	render_hud_item_with_object(m_attached_items[1], ShaderBus::hud_item1);
 
 	DM->set_BusTag(ShaderBus::hud_scope);
 	if (m_attached_items[SCOPE_ATTACH_IDX])

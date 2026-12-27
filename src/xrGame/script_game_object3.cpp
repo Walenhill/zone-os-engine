@@ -3052,5 +3052,37 @@ int CScriptGameObject::get_ally_deaths_near(float radius)
 		return 0;
 	return static_cast<int>(stalker->ally_deaths_near(clampr(radius, 1.0f, 30.0f)));
 }
+
+void CScriptGameObject::set_visual_dna(float wear, float wood_char, float grime, float paint_packed)
+{
+	auto wpn = smart_cast<CWeapon*>(&object());
+	if (!wpn)
+		return;
+	wpn->SetVisualDna(wear, wood_char, grime, paint_packed);
+}
+
+void CScriptGameObject::set_ergo_mods(float ads_speed_mult, float sway_mult, float horiz_recoil_bias, float jam_chance_mult)
+{
+	auto wpn = smart_cast<CWeapon*>(&object());
+	if (!wpn)
+		return;
+	wpn->SetErgoMods(ads_speed_mult, sway_mult, horiz_recoil_bias, jam_chance_mult);
+}
+
+void CScriptGameObject::set_personal_texture_override(LPCSTR tex_path)
+{
+	auto wpn = smart_cast<CWeapon*>(&object());
+	if (!wpn)
+		return;
+	wpn->SetPersonalTextureOverride(nullptr, tex_path);
+}
+
+void CScriptGameObject::set_personal_texture_override_match(LPCSTR orig_substr, LPCSTR tex_path)
+{
+	auto wpn = smart_cast<CWeapon*>(&object());
+	if (!wpn)
+		return;
+	wpn->SetPersonalTextureOverride(orig_substr, tex_path);
+}
 #endif
 //-Alundaio

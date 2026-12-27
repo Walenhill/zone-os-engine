@@ -177,6 +177,12 @@ void uber_deffer(CBlender_Compile& C, bool hq, LPCSTR _vspec, LPCSTR _pspec, BOO
 		C.r_dx10Texture("s_detailBump", texDetailBump);
 		C.r_dx10Texture("s_detailBumpX", texDetailBumpX);
 	}
+	// Zone OS Phase W2: bind shared 512x512 procedural wear/grime masks to model & HUD shaders
+	if (_vspec && strstr(_vspec, "model") != nullptr)
+	{
+		C.r_dx10Texture("s_weapon_wear", "zone_os\\weapon_wear_mask");
+		C.r_dx10Texture("s_weapon_grime", "zone_os\\weapon_grime_mask");
+	}
 	C.r_dx10Sampler("smp_base");
 	C.r_dx10Sampler("smp_linear");
 	if (lmap)

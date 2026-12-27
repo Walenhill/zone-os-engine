@@ -302,14 +302,48 @@ public:
 	IC void occq_end(u32& ID) { HWOCC.occq_end(ID); }
 	IC R_occlusion::occq_result occq_get(u32& ID) { return HWOCC.occq_get(ID); }
 
+	void apply_personal_weapon_texture(CBackend& cmd_list, IRenderable* O);
+
 	ICF void apply_object(CBackend& cmd_list, IRenderable* O)
 	{
+		// Zone OS Phase W2: restore any per-instance personal weapon texture override from the previous draw
+		if (cmd_list.m_personal_saved_tex0 && cmd_list.m_personal_saved_slot < CBackend::mtMaxPixelShaderTextures)
+		{
+			cmd_list.m_personal_saved_tex0->bind(cmd_list, cmd_list.m_personal_saved_slot);
+			cmd_list.textures_ps[cmd_list.m_personal_saved_slot] = cmd_list.m_personal_saved_tex0;
+#ifdef USE_DX11
+			cmd_list.texture_slices_ps[cmd_list.m_personal_saved_slot] = cmd_list.m_personal_saved_tex0->curr_slice;
+#endif
+			cmd_list.m_personal_saved_tex0 = nullptr;
+			cmd_list.m_personal_saved_slot = 0;
+		}
+		cmd_list.hemi.set_weapon_dna(0.f, 0.f, 0.f, 0.f);
+		cmd_list.o_weapon_dna_own = false;
+
 		cmd_list.bus_object.apply(O);
 		cmd_list.o_hotness_own = false;
 		if (0 == O) return;
-		if (0 == O->renderable_ROS()) return;
-		CROS_impl& LT = *((CROS_impl*)O->renderable_ROS());
-		LT.update_smooth(O);
+
+		// Zone OS Phase W2: per-instance weapon visual DNA & personal texture override
+		const Fvector4 dna = O->GetWeaponVisualDna();
+		if (dna.x != 0.f || dna.y != 0.f || dna.z != 0.f || dna.w != 0.f)
+		{
+			cmd_list.hemi.set_weapon_dna(dna.x, dna.y, dna.z, dna.w);
+			cmd_list.o_weapon_dna_own = true;
+		}
+		if (LPCSTR ptex = O->GetPersonalWeaponTexture(); ptex && ptex[0])
+		{
+			apply_personal_weapon_texture(cmd_list, O);
+			cmd_list.o_weapon_dna_own = true;
+		}
+
+		// For HUD/held weapons, use parent root's ROS when available so lighting matches holder
+		IRenderable* ros_owner = O;
+		if (IRenderable* root = O->renderable_Root(); root && root->renderable_ROS())
+			ros_owner = root;
+		if (0 == ros_owner->renderable_ROS()) return;
+		CROS_impl& LT = *((CROS_impl*)ros_owner->renderable_ROS());
+		LT.update_smooth(ros_owner);
 		cmd_list.o_hemi = 0.75f * LT.get_hemi();
 		//o_hemi						= 0.5f*LT.get_hemi			()	;
 		cmd_list.o_sun = 0.75f * LT.get_sun();
@@ -474,6 +508,7 @@ public:
 	void RenderToTarget(RRT target) override;
 	u32 ScopeBegin(LPCWSTR name) override;
 	void ScopeEnd(u32 scope) override;
+	void RefreshPersonalTexture(LPCSTR path) override;
 	// Constructor/destructor/loader
 	CRender();
 	virtual ~CRender();
@@ -491,6 +526,8 @@ protected:
 
 private:
 	FS_FileSet m_file_set;
+	xrCriticalSection m_personal_tex_lock;
+	xr_map<shared_str, ref_texture> m_personal_tex_cache;
 };
 
 extern CRender RImplementation;

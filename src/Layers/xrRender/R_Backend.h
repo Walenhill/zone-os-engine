@@ -134,6 +134,9 @@ public:
 	R_hemi hemi;
 	R_bus_object bus_object;
 	bool o_hotness_own = false;
+	bool o_weapon_dna_own = false; // Zone OS Phase W2
+	CTexture* m_personal_saved_tex0 = nullptr; // Zone OS Phase W2
+	u32 m_personal_saved_slot = 0; // Zone OS Phase W2
 	R_tree tree;
 #if defined(USE_DX10) || defined(USE_DX11)
 	u32 context_id = CHW::IMM_CTX_ID;

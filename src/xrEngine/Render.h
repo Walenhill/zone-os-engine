@@ -473,6 +473,9 @@ public:
 	virtual u32 ScopeBegin(LPCWSTR name) { return u32(-1); }
 	virtual void ScopeEnd(u32 scope) {}
 
+	// Zone OS Phase W2: hot-reload runtime baked personal weapon DDS texture
+	virtual void RefreshPersonalTexture(LPCSTR path) {}
+
 	// Constructor/destructor
 	virtual ~IRender_interface();
 protected:

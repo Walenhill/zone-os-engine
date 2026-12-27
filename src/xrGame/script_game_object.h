@@ -1126,6 +1126,11 @@ public:
 	void set_tactical_role(int role);
 	int get_tactical_role();
 	int get_ally_deaths_near(float radius);
+	// Zone OS Phase W2: per-instance weapon visual DNA, ergonomics & personal texture override
+	void set_visual_dna(float wear, float wood_char, float grime, float paint_packed);
+	void set_ergo_mods(float ads_speed_mult, float sway_mult, float horiz_recoil_bias, float jam_chance_mult);
+	void set_personal_texture_override(LPCSTR tex_path);
+	void set_personal_texture_override_match(LPCSTR orig_substr, LPCSTR tex_path);
 
 	//Weapon
 	void Weapon_AddonAttach(CScriptGameObject* item);

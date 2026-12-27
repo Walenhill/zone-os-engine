@@ -617,6 +617,10 @@ void CRender::create()
 void CRender::destroy()
 {
 	m_bMakeAsyncSS = false;
+	{
+		xrCriticalSectionGuard guard(&m_personal_tex_lock);
+		m_personal_tex_cache.clear();
+	}
 	FluidManager.Destroy();
 	discard_calculations();
 	GMUI3D.clear();
@@ -2220,4 +2224,109 @@ static inline bool match_shader_id(LPCSTR const debug_shader_id, LPCSTR const fu
 	return false;
 #endif // #ifdef DEBUG
 #endif// #if 1
+}
+
+// Zone OS Phase W2: per-instance personal weapon texture override & runtime hot-reload
+static bool ci_contains_substr(LPCSTR haystack, LPCSTR needle)
+{
+	if (!needle || !needle[0])
+		return true;
+	if (!haystack || !haystack[0])
+		return false;
+	for (LPCSTR h = haystack; *h; ++h)
+	{
+		LPCSTR hp = h;
+		LPCSTR np = needle;
+		while (*hp && *np)
+		{
+			char hc = *hp;
+			char nc = *np;
+			if (hc >= 'A' && hc <= 'Z') hc = char(hc - 'A' + 'a');
+			if (nc >= 'A' && nc <= 'Z') nc = char(nc - 'A' + 'a');
+			if (hc == '/') hc = '\\';
+			if (nc == '/') nc = '\\';
+			if (hc != nc)
+				break;
+			++hp;
+			++np;
+		}
+		if (!*np)
+			return true;
+	}
+	return false;
+}
+
+void CRender::apply_personal_weapon_texture(CBackend& cmd_list, IRenderable* O)
+{
+	if (!O)
+		return;
+	LPCSTR ptex = O->GetPersonalWeaponTexture();
+	if (!ptex || !ptex[0])
+		return;
+
+	u32 base_slot = 0;
+	R_constant* c_base = cmd_list.get_c(c_sbase);
+	if (c_base && c_base->type == RC_dx10texture)
+		base_slot = u32(c_base->samp.index);
+	if (base_slot >= CBackend::mtMaxPixelShaderTextures)
+		return;
+
+	CTexture* cur = cmd_list.textures_ps[base_slot];
+	if (!cur)
+		return;
+
+	LPCSTR orig_sub = O->GetPersonalWeaponOrigSubstr();
+	if (!ci_contains_substr(cur->cName.c_str(), orig_sub))
+		return;
+
+	ref_texture ovr;
+	{
+		xrCriticalSectionGuard guard(&m_personal_tex_lock);
+		shared_str key(ptex);
+		auto it = m_personal_tex_cache.find(key);
+		if (it != m_personal_tex_cache.end())
+		{
+			ovr = it->second;
+		}
+		else
+		{
+			ovr = dxRenderDeviceRender::Instance().Resources->_CreateTexture(ptex);
+			if (ovr)
+			{
+				if (!ovr->flags.bLoaded)
+					ovr->Load();
+				m_personal_tex_cache[key] = ovr;
+			}
+		}
+	}
+	if (!ovr || !ovr->pSurface)
+		return;
+
+	cmd_list.m_personal_saved_tex0 = cur;
+	cmd_list.m_personal_saved_slot = base_slot;
+	ovr->bind(cmd_list, base_slot);
+	cmd_list.textures_ps[base_slot] = ovr._get();
+#ifdef USE_DX11
+	cmd_list.texture_slices_ps[base_slot] = ovr->curr_slice;
+#endif
+}
+
+void CRender::RefreshPersonalTexture(LPCSTR path)
+{
+	if (!path || !path[0])
+		return;
+	string_path personal_dir;
+	if (FS.path_exist("$game_textures$"))
+	{
+		FS.update_path(personal_dir, "$game_textures$", "zone_os_personal\\");
+		FS.rescan_path(personal_dir, FALSE);
+	}
+	ref_texture tex = dxRenderDeviceRender::Instance().Resources->_CreateTexture(path);
+	if (tex)
+	{
+		tex->Unload();
+		tex->Load();
+		xrCriticalSectionGuard guard(&m_personal_tex_lock);
+		m_personal_tex_cache[shared_str(path)] = tex;
+	}
 }
