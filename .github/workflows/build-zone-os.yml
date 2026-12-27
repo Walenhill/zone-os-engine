@@ -38,8 +38,14 @@ jobs:
       - name: Checkout repo
         uses: actions/checkout@v4
         with:
-          lfs: true
+          lfs: false
           persist-credentials: false
+
+      - name: Pull upstream LFS binaries
+        shell: pwsh
+        run: |
+          git config lfs.url "https://github.com/themrdemonized/xray-monolith.git/info/lfs"
+          git lfs pull
 
       - name: Init submodules
         uses: snickerbockers/submodules-init@v4
