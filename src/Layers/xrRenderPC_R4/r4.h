@@ -307,16 +307,7 @@ public:
 	ICF void apply_object(CBackend& cmd_list, IRenderable* O)
 	{
 		// Zone OS Phase W2: restore any per-instance personal weapon texture override from the previous draw
-		if (cmd_list.m_personal_saved_tex0 && cmd_list.m_personal_saved_slot < CBackend::mtMaxPixelShaderTextures)
-		{
-			cmd_list.m_personal_saved_tex0->bind(cmd_list, cmd_list.m_personal_saved_slot);
-			cmd_list.textures_ps[cmd_list.m_personal_saved_slot] = cmd_list.m_personal_saved_tex0;
-#ifdef USE_DX11
-			cmd_list.texture_slices_ps[cmd_list.m_personal_saved_slot] = cmd_list.m_personal_saved_tex0->curr_slice;
-#endif
-			cmd_list.m_personal_saved_tex0 = nullptr;
-			cmd_list.m_personal_saved_slot = 0;
-		}
+		cmd_list.restore_personal_texture_override();
 		cmd_list.hemi.set_weapon_dna(0.f, 0.f, 0.f, 0.f);
 		cmd_list.o_weapon_dna_own = false;
 

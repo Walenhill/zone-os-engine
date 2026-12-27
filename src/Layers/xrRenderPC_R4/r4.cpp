@@ -2271,7 +2271,7 @@ void CRender::apply_personal_weapon_texture(CBackend& cmd_list, IRenderable* O)
 	if (base_slot >= CBackend::mtMaxPixelShaderTextures)
 		return;
 
-	CTexture* cur = cmd_list.textures_ps[base_slot];
+	CTexture* cur = cmd_list.get_ps_texture(base_slot);
 	if (!cur)
 		return;
 
@@ -2302,13 +2302,7 @@ void CRender::apply_personal_weapon_texture(CBackend& cmd_list, IRenderable* O)
 	if (!ovr || !ovr->pSurface)
 		return;
 
-	cmd_list.m_personal_saved_tex0 = cur;
-	cmd_list.m_personal_saved_slot = base_slot;
-	ovr->bind(cmd_list, base_slot);
-	cmd_list.textures_ps[base_slot] = ovr._get();
-#ifdef USE_DX11
-	cmd_list.texture_slices_ps[base_slot] = ovr->curr_slice;
-#endif
+	cmd_list.set_ps_texture_override(base_slot, ovr._get());
 }
 
 void CRender::RefreshPersonalTexture(LPCSTR path)

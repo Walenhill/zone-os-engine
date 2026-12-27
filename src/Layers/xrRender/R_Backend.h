@@ -251,6 +251,10 @@ private:
 
 public:
 	void Invalidate();
+	// Zone OS Phase W2: encapsulated per-instance PS texture override helpers
+	CTexture* get_ps_texture(u32 slot) const { return (slot < mtMaxPixelShaderTextures) ? textures_ps[slot] : nullptr; }
+	void set_ps_texture_override(u32 slot, CTexture* tex);
+	void restore_personal_texture_override();
 
 	struct _stats
 	{

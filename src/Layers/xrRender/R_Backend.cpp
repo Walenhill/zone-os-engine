@@ -25,13 +25,7 @@ void CBackend::apply_lmaterial()
 	if (!weapon_dna_own)
 	{
 		hemi.set_weapon_dna(0.f, 0.f, 0.f, 0.f);
-		if (m_personal_saved_tex0 && m_personal_saved_slot < mtMaxPixelShaderTextures)
-		{
-			m_personal_saved_tex0->bind(*this, m_personal_saved_slot);
-			textures_ps[m_personal_saved_slot] = m_personal_saved_tex0;
-			m_personal_saved_tex0 = nullptr;
-			m_personal_saved_slot = 0;
-		}
+		restore_personal_texture_override();
 	}
 #endif
 #if RENDER == R_R1
@@ -113,6 +107,33 @@ void CBackend::OnDeviceDestroy()
 #ifdef USE_DX11
 	_RELEASE(pAnnotation);
 #endif
+}
+
+void CBackend::set_ps_texture_override(u32 slot, CTexture* tex)
+{
+	if (slot >= mtMaxPixelShaderTextures || !tex)
+		return;
+	m_personal_saved_tex0 = textures_ps[slot];
+	m_personal_saved_slot = slot;
+	tex->bind(*this, slot);
+	textures_ps[slot] = tex;
+#ifdef USE_DX11
+	texture_slices_ps[slot] = tex->curr_slice;
+#endif
+}
+
+void CBackend::restore_personal_texture_override()
+{
+	if (m_personal_saved_tex0 && m_personal_saved_slot < mtMaxPixelShaderTextures)
+	{
+		m_personal_saved_tex0->bind(*this, m_personal_saved_slot);
+		textures_ps[m_personal_saved_slot] = m_personal_saved_tex0;
+#ifdef USE_DX11
+		texture_slices_ps[m_personal_saved_slot] = m_personal_saved_tex0->curr_slice;
+#endif
+		m_personal_saved_tex0 = nullptr;
+		m_personal_saved_slot = 0;
+	}
 }
 
 void R_bus_object::map(R_constant* C, ShaderBus::lane* l)
