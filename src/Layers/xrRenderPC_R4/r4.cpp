@@ -2299,7 +2299,7 @@ void CRender::apply_personal_weapon_texture(CBackend& cmd_list, IRenderable* O)
 			}
 		}
 	}
-	if (!ovr || !ovr->pSurface)
+	if (!ovr || !ovr->get_SRView())
 		return;
 
 	cmd_list.set_ps_texture_override(base_slot, ovr._get());
