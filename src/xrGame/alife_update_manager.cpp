@@ -19,6 +19,7 @@
 #include "level.h"
 #include "graph_engine.h"
 #include "../xrEngine/x_ray.h"
+#include "string_table.h"
 #include "restriction_space.h"
 #include "profiler.h"
 #include "mt_config.h"
@@ -213,7 +214,32 @@ bool CALifeUpdateManager::change_level(NET_Packet& net_packet)
 	{
 		const GameGraph::_LEVEL_ID destination_level =
 			ai().game_graph().vertex(graph().actor()->m_tGraphID)->level_id();
-		pApp->LoadScreenSetLevelLogo(*ai().game_graph().header().level(destination_level).name());
+		LPCSTR dst_name = *ai().game_graph().header().level(destination_level).name();
+		if (ai().game_graph().valid_vertex_id(safe_graph_vertex_id))
+		{
+			const GameGraph::_LEVEL_ID source_level =
+				ai().game_graph().vertex(safe_graph_vertex_id)->level_id();
+			LPCSTR src_name = *ai().game_graph().header().level(source_level).name();
+			pApp->LoadScreenSetFromLevel(src_name);
+			if (source_level != destination_level)
+			{
+				string256 trans_title;
+				xr_sprintf(trans_title, "%s  /  %s",
+					CStringTable().translate(src_name).c_str(),
+					CStringTable().translate(dst_name).c_str());
+				pApp->LoadScreenSetLevelTitle(trans_title);
+			}
+			else
+			{
+				pApp->LoadScreenSetLevelTitle(CStringTable().translate(dst_name).c_str());
+			}
+		}
+		else
+		{
+			pApp->LoadScreenSetFromLevel("");
+			pApp->LoadScreenSetLevelTitle(CStringTable().translate(dst_name).c_str());
+		}
+		pApp->LoadScreenSetLevelLogo(dst_name);
 	}
 
 	Level().ClientSave();

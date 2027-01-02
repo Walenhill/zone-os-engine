@@ -141,6 +141,11 @@ void CSoundRender_Emitter::fill_block(void* ptr, u32 size)
 				fill_data(dest, get_cursor(false), rem);
 				move_cursor(rem);
 			}
+			else
+			{
+				// Force source switch when cursor already reached/passed handle end to prevent infinite recursion
+				move_cursor(0);
+			}
 #ifdef DEBUG
 			Msg							("recurce from next source %d", size-rem);
 #endif // #ifdef DEBUG

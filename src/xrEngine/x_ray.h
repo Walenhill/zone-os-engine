@@ -25,6 +25,8 @@ public:
 	string2048 ls_header;
 	string2048 ls_tip_number;
 	string2048 ls_tip;
+	string256 ls_level_title;
+	string128 ls_from_level;
 private:
 	FactoryPtr<IApplicationRender> m_pRender;
 	string_path m_loading_logo_level{};
@@ -46,6 +48,7 @@ private:
 	void Level_Append(LPCSTR lname);
 public:
 	CGameFont* pFontSystem;
+	CGameFont* pFontTitle;
 
 	// Levels
 	xr_vector<sLevelInfo> Levels;
@@ -59,6 +62,8 @@ public:
 	// Loading
 	void LoadBegin();
 	void LoadScreenSetLevelLogo(LPCSTR level_name);
+	void LoadScreenSetLevelTitle(LPCSTR title);
+	void LoadScreenSetFromLevel(LPCSTR from_lvl);
 	void LoadEnd();
 	void LoadTitleInt(LPCSTR str1, LPCSTR str2, LPCSTR str3);
 	void LoadStage();

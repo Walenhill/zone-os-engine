@@ -1380,6 +1380,7 @@ CApplication::CApplication()
 
 	// Font
 	pFontSystem = NULL;
+	pFontTitle = NULL;
 
 	// Register us
 	Device.seqFrame.Add(this, REG_PRIORITY_HIGH + 1000);
@@ -1394,6 +1395,8 @@ CApplication::CApplication()
 	ls_header[0] = '\0';
 	ls_tip_number[0] = '\0';
 	ls_tip[0] = '\0';
+	ls_level_title[0] = '\0';
+	ls_from_level[0] = '\0';
 }
 
 CApplication::~CApplication()
@@ -1402,6 +1405,7 @@ CApplication::~CApplication()
 
 	// font
 	xr_delete(pFontSystem);
+	xr_delete(pFontTitle);
 
 	Device.seqFrameMT.Remove(&SoundProcessor);
 	Device.seqFrame.Remove(&SoundProcessor);
@@ -1549,9 +1553,32 @@ void CApplication::LoadBegin()
 
 #ifndef DEDICATED_SERVER
 		_InitializeFont(pFontSystem, "ui_font_letterica18_russian", 0);
+		_InitializeFont(pFontTitle, "ui_font_graff_32", 0);
 
 		m_pRender->LoadBegin();
-		if (psLoadingScreenEarly)
+		if (m_loading_logo[0] == 0)
+		{
+			// Try global rotating pool textures\intro\zone_os_01..99.dds
+			static int s_last_global_logo = -1;
+			int gcount = 0;
+			string_path cand, fpath;
+			while (gcount < 99)
+			{
+				xr_sprintf(cand, "intro\\zone_os_%02d", gcount + 1);
+				if (!FS.exist(fpath, "$game_textures$", cand, ".dds"))
+					break;
+				++gcount;
+			}
+			if (gcount > 0)
+			{
+				int idx = ::Random.randI(gcount);
+				if (gcount > 1 && idx == s_last_global_logo)
+					idx = (idx + 1) % gcount;
+				s_last_global_logo = idx;
+				xr_sprintf(m_loading_logo, "intro\\zone_os_%02d", idx + 1);
+			}
+		}
+		if (m_loading_logo[0])
 			m_pRender->setLevelLogo(m_loading_logo);
 #endif
 		phase_timer.Start();
@@ -1576,6 +1603,7 @@ void CApplication::LoadEnd()
 		g_appLoaded = TRUE;
 		m_loading_logo_level[0] = 0;
 		m_loading_logo[0] = 0;
+		ls_from_level[0] = 0;
 		// DUMP_PHASE;
 	}
 }
@@ -1713,8 +1741,56 @@ void gen_logo_name(string_path& dest, LPCSTR level_name, int num)
 	xr_strcat(dest, sizeof(dest), itoa(num + 1, buff, 10));
 }
 
+void CApplication::LoadScreenSetLevelTitle(LPCSTR title)
+{
+	if (title && title[0])
+		xr_strcpy(ls_level_title, title);
+	else
+		ls_level_title[0] = '\0';
+}
+
+void CApplication::LoadScreenSetFromLevel(LPCSTR from_lvl)
+{
+	if (from_lvl && from_lvl[0])
+		xr_strcpy(ls_from_level, from_lvl);
+	else
+		ls_from_level[0] = '\0';
+}
+
 void CApplication::LoadScreenSetLevelLogo(LPCSTR level_name)
 {
+	// Prefer global rotating pool textures\intro\zone_os_01..99.dds when present
+	{
+		string_path fcheck;
+		if (FS.exist(fcheck, "$game_textures$", "intro\\zone_os_01", ".dds"))
+		{
+			if (m_loading_logo[0] == 0)
+			{
+				static int s_last_global_logo_early = -1;
+				int gcount = 0;
+				string_path cand;
+				while (gcount < 99)
+				{
+					xr_sprintf(cand, "intro\\zone_os_%02d", gcount + 1);
+					if (!FS.exist(fcheck, "$game_textures$", cand, ".dds"))
+						break;
+					++gcount;
+				}
+				if (gcount > 0)
+				{
+					int idx = ::Random.randI(gcount);
+					if (gcount > 1 && idx == s_last_global_logo_early)
+						idx = (idx + 1) % gcount;
+					s_last_global_logo_early = idx;
+					xr_sprintf(m_loading_logo, "intro\\zone_os_%02d", idx + 1);
+				}
+			}
+			if (ll_dwReference && !g_dedicated_server && m_loading_logo[0])
+				m_pRender->setLevelLogo(m_loading_logo);
+			return;
+		}
+	}
+
 	if (!psLoadingScreenEarly)
 	{
 		m_loading_logo_level[0] = 0;
@@ -1791,8 +1867,15 @@ void CApplication::Level_Set(u32 L)
 			path[0] = 0;
 	}
 
-	// Keep the early image through level activation; the legacy selection above
-	// preserves RNG ordering and supports level-local artwork once $level$ changes.
+	// Keep the early/global pool image through level activation; fall back to level-local art if no global pool exists.
+	{
+		string_path fcheck;
+		if (m_loading_logo[0] && FS.exist(fcheck, "$game_textures$", "intro\\zone_os_01", ".dds"))
+		{
+			m_pRender->setLevelLogo(m_loading_logo);
+			return;
+		}
+	}
 	if (psLoadingScreenEarly)
 	{
 		LPCSTR logo = path;

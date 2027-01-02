@@ -94,184 +94,144 @@ void dxApplicationRender::load_draw_internal(CApplication& owner)
 
 	float _w = (float)Device.dwWidth;
 	float _h = (float)Device.dwHeight;
-	bool b_ws = (_w / _h) > 1.34f;
-	bool b_16x9 = b_ws && ((_w / _h) > 1.77f);
-	float ws_k = (b_16x9) ? 0.75f : 0.8333f; //16:9 or 16:10
-	float ws_w = b_ws ? (b_16x9 ? 171.0f : 102.6f) : 0.0f;
-
-	float bw = 1024.0f;
-	float bh = 768.0f;
-	Fvector2 k;
-	k.set(_w / bw, _h / bh);
-
-	Fvector2 tsz;
-	tsz.set(1024, 1024);
-	Frect back_tex_coords;
-	Frect back_coords;
-	Fvector2 back_size;
-	Fvector2 back_tex_size;
-
 	static float offs = -0.5f;
 
-	Fvector2 back_offset;
-	if (b_ws)
-		back_offset.set(ws_w * ws_k, 0.0f); //ws_w == 171
-	else
-		back_offset.set(0.0f, 0.0f);
-
-	//progress bar
-
-	back_tex_size.set(506, 4);
-	back_size.set(506, 4);
-	if (b_ws)
-		back_size.x *= ws_k; //ws
-
-	back_tex_coords.lt.set(0, 772);
-	back_tex_coords.rb.add(back_tex_coords.lt, back_tex_size);
-
-	back_coords.lt.set(260, 599);
-	if (b_ws)
-		back_coords.lt.x *= ws_k;
-	back_coords.lt.add(back_offset);
-
-	back_coords.rb.add(back_coords.lt, back_size);
-	back_coords.lt.mul(k);
-	back_coords.rb.mul(k);
-
-	back_tex_coords.lt.x /= tsz.x;
-	back_tex_coords.lt.y /= tsz.y;
-	back_tex_coords.rb.x /= tsz.x;
-	back_tex_coords.rb.y /= tsz.y;
-
-	u32 Offset;
-	u32 C = 0xffffffff;
-	FVF::TL* pv = NULL;
-	u32 v_cnt = 40;
-	pv = (FVF::TL*)dxRenderDeviceRender::Instance().Vertex.Lock(2 * (v_cnt + 1), ll_hGeom2.stride(), Offset);
-	FVF::TL* _pv = pv;
-	float pos_delta = back_coords.width() / v_cnt;
-	float tc_delta = back_tex_coords.width() / v_cnt;
-	u32 clr = C;
-
-	for (u32 idx = 0; idx < v_cnt + 1; ++idx)
+	// Helper to draw a solid tinted quad using the pure-white bottom calibration strip of sh_progress (v = 0.996..0.999)
+	auto draw_solid_rect = [&](float x1, float y1, float x2, float y2, u32 color)
 	{
-		clr = calc_progress_color(idx, v_cnt, owner.load_stage, owner.max_load_stage);
-		pv->set(back_coords.lt.x + pos_delta * idx + offs, back_coords.rb.y + offs, 0 + EPS_S, 1, clr,
-		        back_tex_coords.lt.x + tc_delta * idx, back_tex_coords.rb.y);
-		pv++;
-		pv->set(back_coords.lt.x + pos_delta * idx + offs, back_coords.lt.y + offs, 0 + EPS_S, 1, clr,
-		        back_tex_coords.lt.x + tc_delta * idx, back_tex_coords.lt.y);
-		pv++;
-	}
-	VERIFY(u32(pv-_pv)==2*(v_cnt+1));
-	dxRenderDeviceRender::Instance().Vertex.Unlock(2 * (v_cnt + 1), ll_hGeom2.stride());
+		u32 Offset = 0;
+		FVF::TL* pv = (FVF::TL*)dxRenderDeviceRender::Instance().Vertex.Lock(4, ll_hGeom.stride(), Offset);
+		pv->set(x1 + offs, y2 + offs, color, 0.5f, 0.9975f); pv++;
+		pv->set(x1 + offs, y1 + offs, color, 0.5f, 0.9975f); pv++;
+		pv->set(x2 + offs, y2 + offs, color, 0.5f, 0.9975f); pv++;
+		pv->set(x2 + offs, y1 + offs, color, 0.5f, 0.9975f); pv++;
+		dxRenderDeviceRender::Instance().Vertex.Unlock(4, ll_hGeom.stride());
+		RCache.set_Shader(sh_progress);
+		RCache.set_Geometry(ll_hGeom);
+		RCache.Render(D3DPT_TRIANGLELIST, Offset, 0, 4, 0, 2);
+	};
 
-	RCache.set_Shader(sh_progress);
-	RCache.set_Geometry(ll_hGeom2);
-	RCache.Render(D3DPT_TRIANGLESTRIP, Offset, 2 * v_cnt);
-
-	//background picture
-
-	back_tex_size.set(1024, 768);
-	back_size.set(1024, 768);
-	if (b_ws)
-		back_size.x *= ws_k; //ws
-
-	back_tex_coords.lt.set(0, 0);
-	back_tex_coords.rb.add(back_tex_coords.lt, back_tex_size);
-
-	back_coords.lt.set(offs, offs);
-	back_coords.lt.add(back_offset);
-	back_coords.rb.add(back_coords.lt, back_size);
-
-	back_coords.lt.mul(k);
-	back_coords.rb.mul(k);
-	draw_face(sh_progress, back_coords, back_tex_coords, tsz);
-
-	if (b_ws) //draw additional frames (left&right)
-	{
-		//left
-		back_size.set(ws_w * ws_k, 768.0f);
-
-		if (b_16x9)
-		{
-			back_tex_coords.lt.set(0, 0);
-			back_tex_coords.rb.set(128, 768);
-		}
-		else
-		{
-			back_tex_coords.lt.set(0, 0);
-			back_tex_coords.rb.set(128, 768);
-		}
-		back_coords.lt.set(offs, offs);
-		back_coords.rb.add(back_coords.lt, back_size);
-		back_coords.lt.mul(k);
-		back_coords.rb.mul(k);
-
-		draw_face(hLevelLogo_Add, back_coords, back_tex_coords, tsz);
-
-		//right
-		if (b_16x9)
-		{
-			back_tex_coords.lt.set(128, 0);
-			back_tex_coords.rb.set(256, 768);
-		}
-		else
-		{
-			back_tex_coords.lt.set(128, 0);
-			back_tex_coords.rb.set(256, 768);
-		}
-
-		back_coords.lt.set(1024.0f - back_size.x + offs, offs);
-		back_coords.rb.add(back_coords.lt, back_size);
-		back_coords.lt.mul(k);
-		back_coords.rb.mul(k);
-
-		draw_face(hLevelLogo_Add, back_coords, back_tex_coords, tsz);
-	}
-
-
-	// Draw title
-	VERIFY(owner.pFontSystem);
-	owner.pFontSystem->Clear();
-	owner.pFontSystem->SetColor(color_rgba(103, 103, 103, 255));
-	owner.pFontSystem->SetAligment(CGameFont::alCenter);
-	back_size.set(_w / 2, 622.0f * k.y);
-	owner.pFontSystem->OutSet(back_size.x, back_size.y);
-	owner.pFontSystem->OutNext(owner.ls_header);
-	owner.pFontSystem->OutNext("");
-	owner.pFontSystem->OutNext(owner.ls_tip_number);
-
-	float fTargetWidth = 600.0f * k.x * (b_ws ? 0.8f : 1.0f);
-	draw_multiline_text(owner.pFontSystem, fTargetWidth, owner.ls_tip);
-
-	owner.pFontSystem->OnRender();
-
-	//draw level-specific screenshot
+	// 1) Fullscreen 16:9 artwork (aspect-preserving cover crop so no stretching on 16:10 / 21:9)
 	if (hLevelLogo)
 	{
-		Frect r;
-		r.lt.set(0, 173);
+		Frect dst;
+		dst.lt.set(offs, offs);
+		dst.rb.set(_w + offs, _h + offs);
 
-		if (b_ws)
-			r.lt.x *= ws_k;
-		r.lt.add(back_offset);
+		const float img_aspect = 16.0f / 9.0f;
+		const float scr_aspect = (_h > 1.0f) ? (_w / _h) : img_aspect;
+		Frect uv;
+		if (scr_aspect < img_aspect)
+		{
+			float u_span = scr_aspect / img_aspect;
+			float u_pad = (1.0f - u_span) * 0.5f;
+			uv.lt.set(u_pad, 0.0f);
+			uv.rb.set(1.0f - u_pad, 1.0f);
+		}
+		else if (scr_aspect > img_aspect)
+		{
+			float v_span = img_aspect / scr_aspect;
+			float v_pad = (1.0f - v_span) * 0.5f;
+			uv.lt.set(0.0f, v_pad);
+			uv.rb.set(1.0f, 1.0f - v_pad);
+		}
+		else
+		{
+			uv.lt.set(0.0f, 0.0f);
+			uv.rb.set(1.0f, 1.0f);
+		}
+		draw_face(hLevelLogo, dst, uv, Fvector2().set(1.0f, 1.0f));
+	}
 
-		r.lt.x += offs;
-		r.lt.y += offs;
-		back_size.set(1024, 399);
+	// 2) Fullscreen gradient vignette overlay on top of the artwork (v = 0..0.992 keeps the solid bar strip hidden)
+	{
+		Frect dst, uv;
+		dst.lt.set(offs, offs);
+		dst.rb.set(_w + offs, _h + offs);
+		uv.lt.set(0.0f, 0.0f);
+		uv.rb.set(1.0f, 0.992f);
+		draw_face(sh_progress, dst, uv, Fvector2().set(1.0f, 1.0f));
+	}
 
-		if (b_ws)
-			back_size.x *= ws_k; //ws 0.625
+	// 3) Minimalist editorial progress bar (bottom-right) + subtle amber accent tick (bottom-left)
+	const float margin_x = _w * 0.048f;
+	const float bar_w = _w * 0.22f;
+	const float bar_h = _max(2.0f, _h * 0.0028f);
+	const float bar_x2 = _w - margin_x;
+	const float bar_x1 = bar_x2 - bar_w;
+	const float bar_y1 = _h * 0.922f;
+	const float bar_y2 = bar_y1 + bar_h;
 
-		r.rb.add(r.lt, back_size);
-		r.lt.mul(k);
-		r.rb.mul(k);
-		Frect logo_tex_coords;
-		logo_tex_coords.lt.set(0, 0);
-		logo_tex_coords.rb.set(1.0f, 0.77926f);
+	float pct = 0.0f;
+	if (owner.max_load_stage > 0)
+		pct = clamp((float)owner.load_stage / (float)owner.max_load_stage, 0.0f, 1.0f);
 
-		draw_face(hLevelLogo, r, logo_tex_coords, Fvector2().set(1, 1));
+	// Track background
+	draw_solid_rect(bar_x1, bar_y1, bar_x2, bar_y2, color_rgba(232, 226, 213, 46));
+	// Warm amber active fill
+	if (pct > 0.001f)
+		draw_solid_rect(bar_x1, bar_y1, bar_x1 + bar_w * pct, bar_y2, color_rgba(201, 139, 62, 245));
+
+	// Thin amber accent bar to the left of the location title
+	const float accent_h = _max(22.0f, _h * 0.032f);
+	const float accent_y = _h * 0.808f;
+	draw_solid_rect(margin_x, accent_y, margin_x + _max(2.0f, _w * 0.0018f), accent_y + accent_h, color_rgba(201, 139, 62, 235));
+
+	// 4) Editorial typography: bottom-left title + tip, bottom-right stage + percentage
+	const float text_x = margin_x + _max(12.0f, _w * 0.009f);
+	LPCSTR title_str = (owner.ls_level_title[0] != '\0') ? owner.ls_level_title : "S.T.A.L.K.E.R.: ISTOMA";
+
+	CGameFont* title_font = owner.pFontTitle ? owner.pFontTitle : owner.pFontSystem;
+	if (title_font)
+	{
+		title_font->Clear();
+		title_font->SetAligment(CGameFont::alLeft);
+		// Subtle drop shadow
+		title_font->SetColor(color_rgba(0, 0, 0, 175));
+		title_font->OutSet(text_x + 1.5f, accent_y + 1.5f);
+		title_font->OutNext("%s", title_str);
+		// Warm sand-white title
+		title_font->SetColor(color_rgba(238, 232, 220, 255));
+		title_font->OutSet(text_x, accent_y);
+		title_font->OutNext("%s", title_str);
+		title_font->OnRender();
+	}
+
+	VERIFY(owner.pFontSystem);
+	if (owner.pFontSystem)
+	{
+		owner.pFontSystem->Clear();
+
+		// Tip text below title (bottom-left)
+		if (owner.ls_tip[0] != '\0')
+		{
+			const float tip_y = _h * 0.868f;
+			const float tip_max_w = _w * 0.56f;
+			owner.pFontSystem->SetAligment(CGameFont::alLeft);
+			owner.pFontSystem->SetColor(color_rgba(198, 192, 178, 230));
+			owner.pFontSystem->OutSet(text_x, tip_y);
+			draw_multiline_text(owner.pFontSystem, tip_max_w, owner.ls_tip);
+		}
+
+		// Loading stage + percentage (bottom-right, directly above progress bar)
+		int pct_int = iFloor(pct * 100.0f + 0.5f);
+		string256 status_line;
+		if (owner.ls_header[0] != '\0')
+			xr_sprintf(status_line, "%s   %d%%", owner.ls_header, pct_int);
+		else
+			xr_sprintf(status_line, "%d%%", pct_int);
+
+		const float status_y = bar_y1 - _max(24.0f, _h * 0.030f);
+		owner.pFontSystem->SetAligment(CGameFont::alRight);
+		owner.pFontSystem->SetColor(color_rgba(0, 0, 0, 165));
+		owner.pFontSystem->OutSet(bar_x2 + 1.0f, status_y + 1.0f);
+		owner.pFontSystem->OutNext("%s", status_line);
+
+		owner.pFontSystem->SetColor(color_rgba(222, 216, 202, 240));
+		owner.pFontSystem->OutSet(bar_x2, status_y);
+		owner.pFontSystem->OutNext("%s", status_line);
+
+		owner.pFontSystem->OnRender();
 	}
 }
 

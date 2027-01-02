@@ -999,6 +999,22 @@ void CGamePersistent::LoadTitle(bool change_tip, shared_str map_name)
     }
 	if (change_tip)
 	{
+		if (map_name.size())
+		{
+			if (pApp->ls_from_level[0] && stricmp(pApp->ls_from_level, map_name.c_str()) != 0)
+			{
+				string256 trans_title;
+				xr_sprintf(trans_title, "%s  /  %s",
+					CStringTable().translate(pApp->ls_from_level).c_str(),
+					CStringTable().translate(map_name.c_str()).c_str());
+				pApp->LoadScreenSetLevelTitle(trans_title);
+			}
+			else
+			{
+				pApp->LoadScreenSetLevelTitle(CStringTable().translate(map_name.c_str()).c_str());
+			}
+		}
+
 		string512 buff;
 		u8 tip_num;
 		::luabind::functor<u8> m_functor;
