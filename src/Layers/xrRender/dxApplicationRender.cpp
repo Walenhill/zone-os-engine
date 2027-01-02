@@ -164,7 +164,10 @@ void dxApplicationRender::load_draw_internal(CApplication& owner)
 
 	float pct = 0.0f;
 	if (owner.max_load_stage > 0)
-		pct = clamp((float)owner.load_stage / (float)owner.max_load_stage, 0.0f, 1.0f);
+	{
+		pct = (float)owner.load_stage / (float)owner.max_load_stage;
+		clamp(pct, 0.0f, 1.0f);
+	}
 
 	// Track background
 	draw_solid_rect(bar_x1, bar_y1, bar_x2, bar_y2, color_rgba(232, 226, 213, 46));
